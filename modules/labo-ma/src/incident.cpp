@@ -1,7 +1,6 @@
 #include "uincampus/laboratoires/incident.hpp"
 
 #include <array>
-#include <format>
 
 namespace uin::laboratoires {
 
@@ -24,7 +23,7 @@ EtatIncident etat_incident_depuis_texte(std::string_view texte) {
             return etat;
         }
     }
-    throw ErreurLaboratoire(std::format("État d'incident inconnu : « {} »", texte));
+    throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("État d'incident inconnu : « {} »", texte));
 }
 
 Incident::Incident(int id, std::string poste_id, std::string description, EtatIncident etat)
@@ -48,7 +47,7 @@ void Incident::faire_avancer() {
     case EtatIncident::resolu:
         break;
     }
-    throw ErreurLaboratoire(std::format("L'incident {} est déjà résolu", id_));
+    throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("L'incident {} est déjà résolu", id_));
 }
 
 bool operator==(const Incident& a, const Incident& b) {
@@ -61,7 +60,7 @@ std::ostream& operator<<(std::ostream& sortie, EtatIncident etat) {
 }
 
 std::ostream& operator<<(std::ostream& sortie, const Incident& incident) {
-    return sortie << std::format("Incident n°{} sur {} [{}] : {}", incident.id(), incident.poste_id(),
+    return sortie << uincampus::laboratoires::fmt_msg("Incident n°{} sur {} [{}] : {}", incident.id(), incident.poste_id(),
                                  vers_texte(incident.etat()), incident.description());
 }
 

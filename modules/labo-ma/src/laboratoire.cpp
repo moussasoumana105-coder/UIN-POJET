@@ -1,7 +1,6 @@
 #include "uincampus/laboratoires/laboratoire.hpp"
 
 #include <algorithm>
-#include <format>
 #include <utility>
 
 namespace uin::laboratoires {
@@ -24,7 +23,7 @@ std::size_t Laboratoire::nombre_postes_disponibles() const {
 
 void Laboratoire::ajouter_poste(Poste poste) {
     if (contient_poste(poste.id())) {
-        throw ErreurLaboratoire(std::format("Le poste {} existe déjà dans {}", poste.id(), id()));
+        throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("Le poste {} existe déjà dans {}", poste.id(), id()));
     }
     postes_.push_back(std::move(poste));
 }
@@ -32,7 +31,7 @@ void Laboratoire::ajouter_poste(Poste poste) {
 const Poste& Laboratoire::poste(const std::string& identifiant) const {
     const auto it = std::ranges::find_if(postes_, [&](const Poste& p) { return p.id() == identifiant; });
     if (it == postes_.end()) {
-        throw ErreurLaboratoire(std::format("Poste inconnu : {}", identifiant));
+        throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("Poste inconnu : {}", identifiant));
     }
     return *it;
 }
@@ -42,7 +41,7 @@ Poste& Laboratoire::poste(const std::string& identifiant) {
 }
 
 std::string Laboratoire::description() const {
-    return std::format("Laboratoire {} ({} postes, {} disponibles)", id(), postes_.size(),
+    return uincampus::laboratoires::fmt_msg("Laboratoire {} ({} postes, {} disponibles)", id(), postes_.size(),
                        nombre_postes_disponibles());
 }
 

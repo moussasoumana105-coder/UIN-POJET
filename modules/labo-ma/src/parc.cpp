@@ -1,7 +1,6 @@
 #include "uincampus/laboratoires/parc.hpp"
 
 #include <algorithm>
-#include <format>
 #include <utility>
 
 namespace uin::laboratoires {
@@ -9,7 +8,7 @@ namespace uin::laboratoires {
 Laboratoire& Parc::laboratoire_modifiable(const std::string& id) {
     const auto it = std::ranges::find_if(laboratoires_, [&](const Laboratoire& l) { return l.id() == id; });
     if (it == laboratoires_.end()) {
-        throw ErreurLaboratoire(std::format("Laboratoire inconnu : {}", id));
+        throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("Laboratoire inconnu : {}", id));
     }
     return *it;
 }
@@ -20,7 +19,7 @@ Poste& Parc::poste_modifiable(const std::string& id) {
             return labo.poste(id);
         }
     }
-    throw ErreurLaboratoire(std::format("Poste inconnu : {}", id));
+    throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("Poste inconnu : {}", id));
 }
 
 bool Parc::poste_existe(const std::string& id) const {
@@ -29,7 +28,7 @@ bool Parc::poste_existe(const std::string& id) const {
 
 void Parc::ajouter_laboratoire(Laboratoire laboratoire) {
     if (std::ranges::any_of(laboratoires_, [&](const Laboratoire& l) { return l.id() == laboratoire.id(); })) {
-        throw ErreurLaboratoire(std::format("Le laboratoire {} existe déjà", laboratoire.id()));
+        throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("Le laboratoire {} existe déjà", laboratoire.id()));
     }
     laboratoires_.push_back(std::move(laboratoire));
 }
@@ -37,7 +36,7 @@ void Parc::ajouter_laboratoire(Laboratoire laboratoire) {
 void Parc::ajouter_poste(const std::string& laboratoire_id, Poste poste) {
     Laboratoire& labo = laboratoire_modifiable(laboratoire_id);
     if (poste_existe(poste.id())) {
-        throw ErreurLaboratoire(std::format("Le poste {} existe déjà dans le parc", poste.id()));
+        throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("Le poste {} existe déjà dans le parc", poste.id()));
     }
     labo.ajouter_poste(std::move(poste));
 }
@@ -66,7 +65,7 @@ const Incident& Parc::signaler_incident(const std::string& poste_id, std::string
 const Incident& Parc::faire_avancer_incident(int incident_id) {
     const auto it = std::ranges::find_if(incidents_, [&](const Incident& i) { return i.id() == incident_id; });
     if (it == incidents_.end()) {
-        throw ErreurLaboratoire(std::format("Incident inconnu : {}", incident_id));
+        throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("Incident inconnu : {}", incident_id));
     }
     it->faire_avancer();
     Poste& poste = poste_modifiable(it->poste_id());
@@ -86,7 +85,7 @@ const Incident& Parc::faire_avancer_incident(int incident_id) {
 void Parc::restaurer_incident(Incident incident) {
     static_cast<void>(poste(incident.poste_id()));
     if (std::ranges::any_of(incidents_, [&](const Incident& i) { return i.id() == incident.id(); })) {
-        throw ErreurLaboratoire(std::format("L'incident {} existe déjà", incident.id()));
+        throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("L'incident {} existe déjà", incident.id()));
     }
     const int suivant = incident.id() + 1;
     incidents_.push_back(std::move(incident));

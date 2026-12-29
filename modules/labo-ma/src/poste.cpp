@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <format>
 
 namespace uin::laboratoires {
 
@@ -25,7 +24,7 @@ EtatPoste etat_poste_depuis_texte(std::string_view texte) {
             return etat;
         }
     }
-    throw ErreurLaboratoire(std::format("État de poste inconnu : « {} »", texte));
+    throw ErreurLaboratoire(uincampus::laboratoires::fmt_msg("État de poste inconnu : « {} »", texte));
 }
 
 Poste::Poste(std::string id, EtatPoste etat, std::string caracteristiques,
@@ -38,7 +37,7 @@ bool Poste::possede_logiciel(const std::string& nom) const {
 }
 
 std::string Poste::description() const {
-    return std::format("Poste {} [{}] {}", id(), vers_texte(etat_), caracteristiques_);
+    return uincampus::laboratoires::fmt_msg("Poste {} [{}] {}", id(), vers_texte(etat_), caracteristiques_);
 }
 
 bool operator==(const Poste& a, const Poste& b) {
