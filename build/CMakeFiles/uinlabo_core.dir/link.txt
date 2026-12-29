@@ -1,0 +1,2 @@
+/usr/bin/ar qc libuinlabo_core.a CMakeFiles/uinlabo_core.dir/src/logiciel.cpp.o CMakeFiles/uinlabo_core.dir/src/poste.cpp.o CMakeFiles/uinlabo_core.dir/src/laboratoire.cpp.o CMakeFiles/uinlabo_core.dir/src/persistence.cpp.o
+/usr/bin/ranlib libuinlabo_core.a
