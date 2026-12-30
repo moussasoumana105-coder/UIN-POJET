@@ -56,7 +56,7 @@ int main() {
         {"ERREUR : poste en panne refusé", [] {
              ServiceReservation s;
              return lance<PosteIndisponible>([&] {
-                 s.reserver_poste(Poste{"PC-09", true}, "E001", creneau(21, 8h, 10h)); });
+                 s.reserver_poste(Poste{"PC-09", uin::laboratoires::EtatPoste::en_panne}, "E001", creneau(21, 8h, 10h)); });
          }},
         {"ERREUR : logiciels manquants refusés", [] {
              ServiceReservation s;

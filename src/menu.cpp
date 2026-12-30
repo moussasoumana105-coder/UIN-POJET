@@ -21,6 +21,7 @@ std::optional<int> vers_entier(std::string_view texte) {
     return valeur;
 }
 
+
 std::vector<std::string_view> decouper(std::string_view texte, char separateur) {
     std::vector<std::string_view> morceaux;
     std::size_t debut = 0;
@@ -53,9 +54,9 @@ std::string formater_jour(std::chrono::sys_days jour) {
     const std::chrono::year_month_day ymd{jour};
     return std::format("{:02}/{:02}/{}", static_cast<unsigned>(ymd.day()), static_cast<unsigned>(ymd.month()),
                        static_cast<int>(ymd.year()));
-}
+}                   
+} // namespace uin::laboratoires
 
-}
 
 Menu::Menu(Parc& parc, ServiceReservation& reservations, std::istream& entree, std::ostream& sortie,
            std::filesystem::path dossier)
@@ -172,4 +173,160 @@ Creneau Menu::lire_creneau() {
 }
 
 void Menu::afficher_menu() {
-    sortie_
+    sortie_<< "\n=== Laboratoires et parc informatique ===\n"
+               " 1. Afficher l'inventaire\n"
+               " 2. Ajouter un laboratoire\n"
+               " 3. Ajouter un poste\n"
+               " 4. Changer l'état d'un poste\n"
+               " 5. Signaler un incident\n"
+               " 6. Faire avancer un incident\n"
+               " 7. Réserver un laboratoire\n"
+               " 8. Réserver un poste\n"
+               " 9. Afficher les réservations\n"
+               "10. Statistiques des incidents\n"
+               "11. Exporter l'inventaire (CSV)\n"
+               "12. Sauvegarder\n"
+               " 0. Quitter\n";
+}
+
+void Menu::ajouter_laboratoire() {
+    const auto id = lire_texte("Identifiant du laboratoire");
+    const auto logiciels = lire_liste("Logiciels installés (séparés par des virgules, vide = aucun)");
+    parc_.ajouter_laboratoire(Laboratoire{id, logiciels});
+    sortie_ << "Laboratoire ajouté.\n";
+}
+
+void Menu::ajouter_poste() {
+    const auto labo = lire_texte("Laboratoire du poste");
+    const auto id = lire_texte("Identifiant du poste");
+    const auto caracteristiques = lire_texte_optionnel("Caractéristiques (vide = aucune)");
+    const auto logiciels = lire_liste("Logiciels installés (séparés par des virgules, vide = aucun)");
+    parc_.ajouter_poste(labo, Poste{id, EtatPoste::disponible, caracteristiques, logiciels});
+    sortie_ << "Poste ajouté.\n";
+}
+
+void Menu::changer_etat_poste() {
+    const auto id = lire_texte("Identifiant du poste");
+    const int choix = lire_entier("État : 1 = disponible, 2 = en panne, 3 = en maintenance", 1, 3);
+    constexpr EtatPoste etats[] = {EtatPoste::disponible, EtatPoste::en_panne, EtatPoste::en_maintenance};
+    parc_.changer_etat_poste(id, etats[choix - 1]);
+    sortie_ << "État modifié.\n";
+}
+
+void Menu::signaler_incident() {
+    const auto poste = lire_texte("Identifiant du poste");
+    const auto description = lire_texte("Description de l'incident");
+    sortie_ << parc_.signaler_incident(poste, description) << '\n';
+}
+
+void Menu::faire_avancer_incident() {
+    const int numero = lire_entier("Numéro de l'incident", 1, 1000000);
+    sortie_ << parc_.faire_avancer_incident(numero) << '\n';
+}
+
+void Menu::reserver_laboratoire() {
+    const auto id = lire_texte("Laboratoire à réserver");
+    const auto enseignant = lire_texte("Identifiant de l'enseignant");
+    const auto logiciels = lire_liste("Logiciels requis par l'UE (séparés par des virgules, vide = aucun)");
+    const auto creneau = lire_creneau();
+    static_cast<void>(reservations_.reserver_laboratoire(parc_.laboratoire(id), enseignant, logiciels, creneau));
+    sortie_ << "Laboratoire réservé.\n";
+}
+
+void Menu::reserver_poste() {
+    const auto id = lire_texte("Poste à réserver");
+    const auto matricule = lire_texte("Matricule de l'étudiant");
+    const auto creneau = lire_creneau();
+    static_cast<void>(reservations_.reserver_poste(parc_.poste(id), matricule, creneau));
+    sortie_ << "Poste réservé.\n";
+}
+
+void Menu::afficher_reservations() {
+    if (reservations_.reservations().empty()) {
+        sortie_ << "Aucune réservation.\n";
+        return;
+    }
+    for (const auto& r : reservations_.reservations()) {
+        sortie_ << std::format("{} {} par {} le {} de {} à {}\n",
+                               r.type() == TypeRessource::poste ? "Poste" : "Laboratoire", r.ressource(),
+                               r.demandeur(), formater_jour(r.creneau().jour()),
+                               formater_heure(r.creneau().debut()), formater_heure(r.creneau().fin()));
+    }
+}
+
+void Menu::exporter() {
+    const auto chemin = dossier_ / "inventaire.csv";
+    exporter_inventaire_csv(parc_, chemin);
+    sortie_ << "Inventaire exporté dans " << chemin.string() << '\n';
+}
+
+void Menu::sauvegarder() {
+    sauvegarder_parc(parc_, dossier_ / "parc.csv");
+    sauvegarder_csv(reservations_.reservations(), dossier_ / "reservations.csv");
+    sortie_ << "Données sauvegardées dans " << dossier_.string() << '\n';
+}
+
+int Menu::executer() {
+    try {
+        while (true) {
+            afficher_menu();
+            const int choix = lire_entier("Votre choix", 0, 12);
+            try {
+                switch (choix) {
+                case 0:
+                    if (confirmer("Sauvegarder avant de quitter")) {
+                        sauvegarder();
+                    }
+                    return 0;
+                case 1:
+                    afficher_inventaire(sortie_, parc_);
+                    break;
+                case 2:
+                    ajouter_laboratoire();
+                    break;
+                case 3:
+                    ajouter_poste();
+                    break;
+                case 4:
+                    changer_etat_poste();
+                    break;
+                case 5:
+                    signaler_incident();
+                    break;
+                case 6:
+                    faire_avancer_incident();
+                    break;
+                case 7:
+                    reserver_laboratoire();
+                    break;
+                case 8:
+                    reserver_poste();
+                    break;
+                case 9:
+                    afficher_reservations();
+                    break;
+                case 10:
+                    afficher_statistiques_incidents(sortie_, parc_);
+                    break;
+                case 11:
+                    exporter();
+                    break;
+                case 12:
+                    sauvegarder();
+                    break;
+                default:
+                    break;
+                }
+            } catch (const uin::ErreurUIN& erreur) {
+                sortie_ << "Erreur : " << erreur.what() << '\n';
+            }
+        }
+    } catch (const SaisieInterrompue&) {
+        sortie_ << "\nSaisie interrompue.\n";
+        return 2;
+    }
+}
+
+}
+
+

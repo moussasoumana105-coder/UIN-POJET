@@ -4,8 +4,10 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include <utility>
 #include "uincampus/laboratoires/creneau.hpp"
-#include "uincampus/laboratoires/domaine_provisoire.hpp"
+#include "uincampus/laboratoires/Laboratoire.hpp"
+#include "uincampus/laboratoires/poste.hpp"
 #include "uincampus/laboratoires/exceptions.hpp"
 namespace uin::laboratoires {
 
@@ -41,6 +43,8 @@ public:
     [[nodiscard]] std::size_t nombre_dans_la_semaine(const std::string& matricule,
                                                      const Creneau&) const;
     [[nodiscard]] const std::vector<Reservation>& reservations() const noexcept { return reservations_; }
+    void remplacer(std::vector<Reservation> reservation) { reservations_ = std::move(reservation); }
+    
 private:
     std::size_t quota_;
     std::vector<Reservation> reservations_;

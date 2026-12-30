@@ -3,9 +3,11 @@
 #include <iostream>
 #include <span>
 #include <string_view>
-
 #include "uincampus/laboratoires/menu.hpp"
 #include "uincampus/laboratoires/stockage.hpp"
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace {
 
@@ -22,6 +24,10 @@ void afficher_aide() {
 }
 
 int main(int argc, char* argv[]) {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif        
     using namespace uin::laboratoires;
 
     const std::span<char*> arguments{argv, static_cast<std::size_t>(argc)};
