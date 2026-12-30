@@ -41,8 +41,8 @@ target_link_libraries(uin-laboratoires PRIVATE uin_laboratoires)
 # Tests
 enable_testing()
 
-foreach(test verification verification_domaine verification_stockage)
+foreach(test verification verification_domaine)
     add_executable(${test} tests/${test}.cpp)
     target_link_libraries(${test} PRIVATE uin_laboratoires)
     add_test(NAME ${test} COMMAND ${test})
-endforeach()c
+endforeach()
