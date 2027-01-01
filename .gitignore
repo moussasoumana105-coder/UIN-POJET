@@ -2,3 +2,7 @@ build/
 *.exe
 *.o
 verif
+inventaire.csv
+personne.csv
+reservation.csv
+*.exe
