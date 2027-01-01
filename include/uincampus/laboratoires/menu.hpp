@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include "uincampus/annuaire.hpp"
 #include "uincampus/laboratoires/creneau.hpp"
 #include "uincampus/laboratoires/parc.hpp"
 #include "uincampus/laboratoires/reservation.hpp"
@@ -18,8 +19,8 @@ namespace uin::laboratoires {
 /// (Ctrl+Z puis Entrée sous Windows, Ctrl+D ailleurs) est gérée proprement.
 class Menu {
 public:
-    Menu(Parc& parc, ServiceReservation& reservations, std::istream& entree, std::ostream& sortie,
-         std::filesystem::path dossier);
+    Menu(Parc& parc, ServiceReservation& reservations, Annuaire& annuaire, std::istream& entree,
+         std::ostream& sortie, std::filesystem::path dossier);
 
     /// Boucle principale. @return 0 en fin normale, 2 si la saisie a été interrompue
     [[nodiscard]] int executer();
@@ -46,9 +47,13 @@ private:
     void afficher_reservations();
     void exporter();
     void sauvegarder();
+    void ajouter_etudiant();
+    void ajouter_enseignant();
+    void ajouter_ue();
 
     Parc& parc_;
     ServiceReservation& reservations_;
+    Annuaire& annuaire_;
     std::istream& entree_;
     std::ostream& sortie_;
     std::filesystem::path dossier_;

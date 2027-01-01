@@ -138,6 +138,70 @@ Parc charger_parc(const std::filesystem::path& chemin) {
     return parc;
 }
 
+void sauvegarder_annuaire(const Annuaire& annuaire, const std::filesystem::path& chemin) {
+    std::ostringstream contenu;
+    contenu << en_tete << '\n';
+    for (const auto& etudiant : annuaire.etudiants()) {
+        contenu << "etudiant;" << verifie(etudiant.id()) << ';' << verifie(etudiant.nom()) << '\n';
+    }
+    for (const auto& enseignant : annuaire.enseignants()) {
+        contenu << "enseignant;" << verifie(enseignant.id()) << ';' << verifie(enseignant.nom()) << '\n';
+    }
+    for (const auto& ue : annuaire.ues()) {
+        contenu << "ue;" << verifie(ue.code()) << ';' << verifie(ue.intitule()) << ';'
+                << joindre(verifie(ue.logiciels_requis())) << '\n';
+    }
+
+    std::ofstream sortie{chemin};
+    if (!sortie) {
+        throw ErreurStockage(std::format("Impossible d'écrire le fichier {}", chemin.string()));
+    }
+    sortie << contenu.str();
+}
+
+Annuaire charger_annuaire(const std::filesystem::path& chemin) {
+    std::ifstream entree{chemin};
+    if (!entree) {
+        throw ErreurStockage(std::format("Impossible d'ouvrir le fichier {}", chemin.string()));
+    }
+    Annuaire annuaire;
+    std::string texte;
+    int ligne = 0;
+    while (std::getline(entree, texte)) {
+        ++ligne;
+        if (!texte.empty() && texte.back() == '\r') {
+            texte.pop_back();
+        }
+        if (ligne == 1) {
+            if (texte != en_tete) {
+                echec(chemin, ligne, "en-tête « version;1 » attendu");
+            }
+            continue;
+        }
+        if (texte.empty()) {
+            continue;
+        }
+        const auto c = decouper(texte, ';');
+        try {
+            if (c[0] == "etudiant" && c.size() == 3) {
+                annuaire.ajouter(Etudiant{c[1], c[2]});
+            } else if (c[0] == "enseignant" && c.size() == 3) {
+                annuaire.ajouter(Enseignant{c[1], c[2]});
+            } else if (c[0] == "ue" && c.size() == 4) {
+                annuaire.ajouter(UE{c[1], c[2], lire_liste(c[3])});
+            } else {
+                throw ErreurStockage("type de ligne ou nombre de champs invalide");
+            }
+        } catch (const uin::ErreurUIN& erreur) {
+            echec(chemin, ligne, erreur.what());
+        }
+    }
+    if (ligne == 0) {
+        throw ErreurStockage(std::format("{} : fichier vide", chemin.string()));
+    }
+    return annuaire;
+}
+
 void verifier_references(const Parc& parc, const std::vector<Reservation>& reservations,
                          const std::filesystem::path& chemin) {
     int numero = 0;

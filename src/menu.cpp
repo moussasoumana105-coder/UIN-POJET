@@ -21,7 +21,6 @@ std::optional<int> vers_entier(std::string_view texte) {
     return valeur;
 }
 
-
 std::vector<std::string_view> decouper(std::string_view texte, char separateur) {
     std::vector<std::string_view> morceaux;
     std::size_t debut = 0;
@@ -54,13 +53,14 @@ std::string formater_jour(std::chrono::sys_days jour) {
     const std::chrono::year_month_day ymd{jour};
     return std::format("{:02}/{:02}/{}", static_cast<unsigned>(ymd.day()), static_cast<unsigned>(ymd.month()),
                        static_cast<int>(ymd.year()));
-}                   
-} // namespace uin::laboratoires
+}
 
+}
 
-Menu::Menu(Parc& parc, ServiceReservation& reservations, std::istream& entree, std::ostream& sortie,
-           std::filesystem::path dossier)
-    : parc_{parc}, reservations_{reservations}, entree_{entree}, sortie_{sortie}, dossier_{std::move(dossier)} {}
+Menu::Menu(Parc& parc, ServiceReservation& reservations, Annuaire& annuaire, std::istream& entree,
+           std::ostream& sortie, std::filesystem::path dossier)
+    : parc_{parc}, reservations_{reservations}, annuaire_{annuaire}, entree_{entree}, sortie_{sortie},
+      dossier_{std::move(dossier)} {}
 
 std::string Menu::lire_ligne(std::string_view invite) {
     sortie_ << invite << " : " << std::flush;
@@ -173,7 +173,7 @@ Creneau Menu::lire_creneau() {
 }
 
 void Menu::afficher_menu() {
-    sortie_<< "\n=== Laboratoires et parc informatique ===\n"
+    sortie_ << "\n=== Laboratoires et parc informatique ===\n"
                " 1. Afficher l'inventaire\n"
                " 2. Ajouter un laboratoire\n"
                " 3. Ajouter un poste\n"
@@ -186,6 +186,9 @@ void Menu::afficher_menu() {
                "10. Statistiques des incidents\n"
                "11. Exporter l'inventaire (CSV)\n"
                "12. Sauvegarder\n"
+               "13. Ajouter un étudiant\n"
+               "14. Ajouter un enseignant\n"
+               "15. Ajouter une UE\n"
                " 0. Quitter\n";
 }
 
@@ -226,18 +229,19 @@ void Menu::faire_avancer_incident() {
 
 void Menu::reserver_laboratoire() {
     const auto id = lire_texte("Laboratoire à réserver");
-    const auto enseignant = lire_texte("Identifiant de l'enseignant");
-    const auto logiciels = lire_liste("Logiciels requis par l'UE (séparés par des virgules, vide = aucun)");
+    const auto& enseignant = annuaire_.enseignant(lire_texte("Identifiant de l'enseignant"));
+    const auto& ue = annuaire_.ue(lire_texte("Code de l'UE"));
     const auto creneau = lire_creneau();
-    static_cast<void>(reservations_.reserver_laboratoire(parc_.laboratoire(id), enseignant, logiciels, creneau));
+    static_cast<void>(
+        reservations_.reserver_laboratoire(parc_.laboratoire(id), enseignant.id(), ue.logiciels_requis(), creneau));
     sortie_ << "Laboratoire réservé.\n";
 }
 
 void Menu::reserver_poste() {
     const auto id = lire_texte("Poste à réserver");
-    const auto matricule = lire_texte("Matricule de l'étudiant");
+    const auto& etudiant = annuaire_.etudiant(lire_texte("Matricule de l'étudiant"));
     const auto creneau = lire_creneau();
-    static_cast<void>(reservations_.reserver_poste(parc_.poste(id), matricule, creneau));
+    static_cast<void>(reservations_.reserver_poste(parc_.poste(id), etudiant.matricule(), creneau));
     sortie_ << "Poste réservé.\n";
 }
 
@@ -260,9 +264,32 @@ void Menu::exporter() {
     sortie_ << "Inventaire exporté dans " << chemin.string() << '\n';
 }
 
+void Menu::ajouter_etudiant() {
+    const auto matricule = lire_texte("Matricule de l'étudiant");
+    const auto nom = lire_texte("Nom de l'étudiant");
+    annuaire_.ajouter(Etudiant{matricule, nom});
+    sortie_ << "Étudiant ajouté.\n";
+}
+
+void Menu::ajouter_enseignant() {
+    const auto identifiant = lire_texte("Identifiant de l'enseignant");
+    const auto nom = lire_texte("Nom de l'enseignant");
+    annuaire_.ajouter(Enseignant{identifiant, nom});
+    sortie_ << "Enseignant ajouté.\n";
+}
+
+void Menu::ajouter_ue() {
+    const auto code = lire_texte("Code de l'UE");
+    const auto intitule = lire_texte("Intitulé de l'UE");
+    const auto logiciels = lire_liste("Logiciels requis par l'UE (séparés par des virgules, vide = aucun)");
+    annuaire_.ajouter(UE{code, intitule, logiciels});
+    sortie_ << "UE ajoutée.\n";
+}
+
 void Menu::sauvegarder() {
     sauvegarder_parc(parc_, dossier_ / "parc.csv");
     sauvegarder_csv(reservations_.reservations(), dossier_ / "reservations.csv");
+    sauvegarder_annuaire(annuaire_, dossier_ / "personnes.csv");
     sortie_ << "Données sauvegardées dans " << dossier_.string() << '\n';
 }
 
@@ -270,7 +297,7 @@ int Menu::executer() {
     try {
         while (true) {
             afficher_menu();
-            const int choix = lire_entier("Votre choix", 0, 12);
+            const int choix = lire_entier("Votre choix", 0, 15);
             try {
                 switch (choix) {
                 case 0:
@@ -314,6 +341,15 @@ int Menu::executer() {
                 case 12:
                     sauvegarder();
                     break;
+                case 13:
+                    ajouter_etudiant();
+                    break;
+                case 14:
+                    ajouter_enseignant();
+                    break;
+                case 15:
+                    ajouter_ue();
+                    break;
                 default:
                     break;
                 }
@@ -328,5 +364,3 @@ int Menu::executer() {
 }
 
 }
-
-

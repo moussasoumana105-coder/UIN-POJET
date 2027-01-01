@@ -3,11 +3,9 @@
 #include <iostream>
 #include <span>
 #include <string_view>
+
 #include "uincampus/laboratoires/menu.hpp"
 #include "uincampus/laboratoires/stockage.hpp"
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 namespace {
 
@@ -15,7 +13,7 @@ constexpr std::string_view version = "uin-laboratoires 1.0";
 
 void afficher_aide() {
     std::cout << "Usage : uin-laboratoires [--donnees DOSSIER] [--aide] [--version]\n"
-                 "  --donnees DOSSIER  dossier contenant parc.csv et reservations.csv (défaut : .)\n"
+                 "  --donnees DOSSIER  dossier contenant parc.csv, reservations.csv et personnes.csv (défaut : .)\n"
                  "  --aide             affiche cette aide\n"
                  "  --version          affiche la version\n"
                  "Codes de retour : 0 succès, 1 erreur, 2 saisie interrompue.\n";
@@ -24,10 +22,6 @@ void afficher_aide() {
 }
 
 int main(int argc, char* argv[]) {
-#ifdef _WIN32
-    SetConsoleOutputCP(CP_UTF8);
-    SetConsoleCP(CP_UTF8);
-#endif        
     using namespace uin::laboratoires;
 
     const std::span<char*> arguments{argv, static_cast<std::size_t>(argc)};
@@ -54,6 +48,11 @@ int main(int argc, char* argv[]) {
     try {
         Parc parc;
         ServiceReservation reservations;
+        uin::Annuaire annuaire;
+        const auto fichier_personnes = dossier / "personnes.csv";
+        if (std::filesystem::exists(fichier_personnes)) {
+            annuaire = charger_annuaire(fichier_personnes);
+        }
         const auto fichier_parc = dossier / "parc.csv";
         if (std::filesystem::exists(fichier_parc)) {
             parc = charger_parc(fichier_parc);
@@ -64,7 +63,7 @@ int main(int argc, char* argv[]) {
             verifier_references(parc, chargees, fichier_reservations);
             reservations.remplacer(std::move(chargees));
         }
-        Menu menu{parc, reservations, std::cin, std::cout, dossier};
+        Menu menu{parc, reservations, annuaire, std::cin, std::cout, dossier};
         return menu.executer();
     } catch (const uin::ErreurUIN& erreur) {
         std::cerr << "Erreur : " << erreur.what() << '\n';
